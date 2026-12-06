@@ -1,0 +1,22 @@
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: sweety-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sweety_user
+      POSTGRES_PASSWORD: sweety_local_dev
+      POSTGRES_DB: sweety
+    ports:
+      - "54330:5432"
+    volumes:
+      - sweety_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sweety_user -d sweety"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  sweety_postgres_data:
