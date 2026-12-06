@@ -11,6 +11,7 @@ import {
 } from "./middleware/error.middleware.js";
 import authRoutes from "./routes/auth.routes.js";
 import authMeRoutes from "./routes/auth.me.routes.js";
+import readingsRoutes from "./routes/readings.routes.js";
 
 const app = express();
 
@@ -31,6 +32,7 @@ app.use(express.json({ limit: "10kb" }));
 app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/auth", authMeRoutes);
+app.use("/api/readings", readingsRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
