@@ -1,38 +1,45 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
-
-type Theme = 'light' | 'dark'
+import {
+  createThemePreference,
+  persistTheme,
+  readStoredTheme,
+  subscribeToSystemTheme,
+  updateThemePreference,
+  type Theme,
+} from './ThemePreference.ts'
 
 interface ThemeContextValue {
   theme: Theme
   toggleTheme: (origin?: HTMLElement) => void
 }
 
-const STORAGE_KEY = 'sweety-theme'
 const ThemeContext = createContext<ThemeContextValue | null>(null)
 
-function getInitialTheme(): Theme {
-  try {
-    const saved = window.localStorage.getItem(STORAGE_KEY)
-    if (saved === 'light' || saved === 'dark') return saved
-  } catch {
-    // Storage can be disabled; continue with the system preference.
-  }
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+function getInitialPreference() {
+  const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  return createThemePreference(readStoredTheme(), systemTheme)
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(getInitialTheme)
+  const [preference, dispatch] = useReducer(
+    updateThemePreference,
+    undefined,
+    getInitialPreference,
+  )
+  const { theme, followsSystem } = preference
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     document.documentElement.style.colorScheme = theme
-    try {
-      window.localStorage.setItem(STORAGE_KEY, theme)
-    } catch {
-      // The active theme still works for this session when storage is disabled.
-    }
   }, [theme])
+
+  useEffect(() => {
+    if (!followsSystem) return
+    return subscribeToSystemTheme((systemTheme) => {
+      dispatch({ type: 'system-change', theme: systemTheme })
+    })
+  }, [followsSystem])
 
   const toggleTheme = useCallback((origin?: HTMLElement) => {
     const nextTheme = theme === 'light' ? 'dark' : 'light'
@@ -43,7 +50,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }).startViewTransition
 
     if (!startViewTransition || reducedMotion) {
-      setTheme(nextTheme)
+      dispatch({ type: 'manual-change', theme: nextTheme })
+      persistTheme(nextTheme)
       return
     }
 
@@ -63,9 +71,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       flushSync(() => {
         root.dataset.theme = nextTheme
         root.style.colorScheme = nextTheme
-        setTheme(nextTheme)
+        dispatch({ type: 'manual-change', theme: nextTheme })
       })
     })
+    persistTheme(nextTheme)
     void transition.finished.then(() => {
       root.style.removeProperty('--theme-reveal-x')
       root.style.removeProperty('--theme-reveal-y')
