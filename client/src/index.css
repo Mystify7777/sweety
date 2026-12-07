@@ -688,7 +688,7 @@ select,
 /* Reveal the incoming palette from the theme control that was clicked. */
 ::view-transition-new(root) {
   clip-path: circle(0 at var(--theme-reveal-x, 50%) var(--theme-reveal-y, 0));
-  animation: theme-reveal 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: theme-reveal 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
   z-index: 1;
   mix-blend-mode: normal;
 }
