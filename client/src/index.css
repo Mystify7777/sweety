@@ -46,40 +46,40 @@
   line-height: 1.5;
   color: var(--text);
   background: var(--bg);
-  color-scheme: light dark;
+  color-scheme: light;
   -webkit-text-size-adjust: 100%;
   text-rendering: optimizeLegibility;
+  transition: color 0.28s ease, background-color 0.28s ease;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #111d1a;
-    --surface: #1b2b26;
-    --text: #e6eee8;
-    --text-muted: #9fb4ab;
-    --border: #2d403a;
-    --border-strong: #46605a;
-    --sage: #213630;
-    --primary: #75b9a8;
-    --on-primary: #0f1b18;
-    --primary-hover: #8cc9ba;
-    --ring: #75b9a8;
-    --shadow: none;
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #111d1a;
+  --surface: #1b2b26;
+  --text: #e6eee8;
+  --text-muted: #9fb4ab;
+  --border: #2d403a;
+  --border-strong: #46605a;
+  --sage: #213630;
+  --primary: #75b9a8;
+  --on-primary: #0f1b18;
+  --primary-hover: #8cc9ba;
+  --ring: #75b9a8;
+  --shadow: none;
 
-    --success-bg: #17301f;
-    --success-border: #2c5a38;
-    --success-text: #8fd39a;
-    --error-bg: #3a1a18;
-    --error-border: #6b2f2a;
-    --error-text: #f4aaa3;
-    --warning-bg: #38300f;
-    --warning-border: #6b5a1c;
-    --warning-text: #ecc977;
-    --info-bg: #1f3a34;
-    --info-border: #335a50;
-    --info-text: #a9d6c9;
-    --danger: #f08a82;
-  }
+  --success-bg: #17301f;
+  --success-border: #2c5a38;
+  --success-text: #8fd39a;
+  --error-bg: #3a1a18;
+  --error-border: #6b2f2a;
+  --error-text: #f4aaa3;
+  --warning-bg: #38300f;
+  --warning-border: #6b5a1c;
+  --warning-text: #ecc977;
+  --info-bg: #1f3a34;
+  --info-border: #335a50;
+  --info-text: #a9d6c9;
+  --danger: #f08a82;
 }
 
 * {
@@ -135,6 +135,31 @@ input,
 select {
   font: inherit;
   color: inherit;
+}
+
+.password-control {
+  position: relative;
+}
+
+.password-control input {
+  padding-right: 4.5rem;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: var(--space-2);
+  min-height: 2rem;
+  padding: 0 var(--space-2);
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font-size: 0.85rem;
+}
+
+.password-toggle:hover:not(:disabled) {
+  background: var(--sage);
 }
 
 button {
@@ -369,6 +394,19 @@ input[aria-invalid='true'] {
   button {
     transition: none;
   }
+
+  :root,
+  body,
+  .card,
+  .tabs,
+  input,
+  select,
+  .filters,
+  .readings-table th,
+  .state,
+  .banner {
+    transition: none;
+  }
 }
 
 /* Empty / error / not-found */
@@ -428,6 +466,24 @@ input[aria-invalid='true'] {
   max-width: 26rem;
 }
 
+.auth-page {
+  position: relative;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.auth-page > .theme-toggle {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+}
+
 .subtitle {
   margin: var(--space-1) 0 var(--space-5);
   color: var(--text-muted);
@@ -480,6 +536,25 @@ input[aria-invalid='true'] {
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
+}
+
+.topbar-user .theme-toggle {
+  flex: none;
+}
+
+body,
+.auth-page,
+.page,
+.center-message,
+.card,
+.tabs,
+input,
+select,
+.filters,
+.readings-table th,
+.state,
+.banner {
+  transition: color 0.28s ease, background-color 0.28s ease, border-color 0.28s ease;
 }
 
 .topbar-user span {
@@ -608,6 +683,38 @@ input[aria-invalid='true'] {
   gap: var(--space-4);
   margin-top: var(--space-4);
   color: var(--text-muted);
+}
+
+/* Reveal the incoming palette from the theme control that was clicked. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 520ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme='light']::view-transition-new(root),
+[data-theme='dark']::view-transition-new(root) {
+  clip-path: circle(0 at var(--theme-reveal-x, 50%) var(--theme-reveal-y, 0));
+  animation-name: theme-reveal;
+}
+
+::view-transition-old(root) {
+  animation: none;
+  z-index: 1;
+}
+
+@keyframes theme-reveal {
+  to {
+    clip-path: circle(var(--theme-reveal-radius, 150vmax) at var(--theme-reveal-x, 50%) var(--theme-reveal-y, 0));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(root),
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
 }
 
 /* Stack table rows as cards on narrow screens. */
