@@ -1,75 +1,61 @@
-# React + TypeScript + Vite
+# Sweety
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Track blood glucose readings. Register, sign in, and log readings for four
+times of day (morning, after breakfast, after lunch, after dinner).
 
-Currently, two official plugins are available:
+- **client/** – React + TypeScript + Vite
+- **server/** – Express 5 + TypeScript + Prisma + PostgreSQL
+- **prisma/** – schema and migrations
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Run it locally
 
-## React Compiler
+Requires Node.js 20.19+ (or 22.12+) and Docker (for PostgreSQL). Run everything from the
+repository root.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm install
+docker compose up -d        # PostgreSQL on localhost:54330
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Create a `.env` file in the repository root:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```env
+DATABASE_URL=postgresql://sweety_user:sweety_local_dev@localhost:54330/sweety
+JWT_SECRET=replace-with-a-random-string-of-at-least-32-characters
+# Optional (defaults shown)
+# PORT=5000
+# CLIENT_URL=http://localhost:5173
 ```
+
+Set up the database, then start both apps in separate terminals:
+
+```bash
+npx prisma migrate deploy
+npx prisma generate
+
+npm run dev -w server       # API on http://localhost:5000
+npm run dev -w client       # App on http://localhost:5173
+```
+
+Open http://localhost:5173. In development Vite proxies `/api` to the API, so
+no CORS setup is needed. If you change the API `PORT`, update the proxy in
+`client/vite.config.ts`.
+
+## Checks
+
+```bash
+npm run verify              # tests, typecheck and build for both workspaces
+```
+
+## Good to know
+
+- **Glucose range:** 40–600 mg/dL, whole numbers. Dates cannot be in the future.
+- **Time zone:** the app sends your device's time zone (`X-Timezone`) so "today"
+  is correct for you. Without it the API assumes `Asia/Kolkata`.
+- **Sessions:** the token lasts 7 days and is kept in `localStorage`. The app
+  needs browser storage enabled to keep you signed in.
+- **Deploying the client separately:** set `VITE_API_URL` (see
+  `client/.env.example`) and allow the client's origin with `CLIENT_URL` on the
+  API.
+- **Fonts:** Manrope and IBM Plex Mono load from Google Fonts. Offline, the app
+  falls back to system fonts.
