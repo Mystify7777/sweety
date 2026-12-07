@@ -48,3 +48,19 @@ export function formatDisplayDate(value: string): string {
     timeZone: 'UTC',
   }).format(new Date(`${value}T00:00:00Z`))
 }
+
+/** Whole calendar days from `from` to `to` (both `YYYY-MM-DD`). UTC-based, so no DST drift. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000)
+}
+
+/** Date with weekday, e.g. "Wed, Dec 3, 2026". Formatted at UTC so the day never shifts. */
+export function formatWeekdayDate(value: string): string {
+  return new Intl.DateTimeFormat(undefined, {
+    weekday: 'short',
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${value}T00:00:00Z`))
+}

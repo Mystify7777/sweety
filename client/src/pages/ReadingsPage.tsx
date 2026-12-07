@@ -17,13 +17,13 @@ import {
   type ReadingSlot,
   type User,
 } from '../api/types.ts'
+import AppHeader, { type View } from '../components/AppHeader.tsx'
 import EmptyState from '../components/EmptyState.tsx'
 import ErrorState from '../components/ErrorState.tsx'
 import LoadingState from '../components/LoadingState.tsx'
 import ReadingForm from '../components/ReadingForm.tsx'
 import ReadingsTable from '../components/ReadingsTable.tsx'
 import StatusBanner, { type BannerKind } from '../components/StatusBanner.tsx'
-import ThemeToggle from '../components/ThemeToggle.tsx'
 import { downloadCsv, readingsCsvFilename, readingsToCsv } from '../lib/csv.ts'
 import { getClientTimeZone, isValidCalendarDate, MIN_DATE, todayIn } from '../lib/dates.ts'
 import { SLOT_LABELS } from '../lib/readings.ts'
@@ -44,7 +44,13 @@ function filterProblem(filters: ReadingFilters): string {
   return ''
 }
 
-export default function ReadingsPage({ user, onLogout }: { user: User; onLogout: () => void }) {
+interface ReadingsPageProps {
+  user: User
+  onNavigate: (view: View) => void
+  onLogout: () => void
+}
+
+export default function ReadingsPage({ user, onNavigate, onLogout }: ReadingsPageProps) {
   const [filters, setFilters] = useState<ReadingFilters>(NO_FILTERS)
   const [offset, setOffset] = useState(0)
   const [reloadKey, setReloadKey] = useState(0)
@@ -209,16 +215,7 @@ export default function ReadingsPage({ user, onLogout }: { user: User; onLogout:
 
   return (
     <div className="page">
-      <header className="topbar">
-        <h1>Sweety</h1>
-        <div className="topbar-user">
-          <span>{user.name}</span>
-          <ThemeToggle />
-          <button type="button" onClick={onLogout}>
-            Log out
-          </button>
-        </div>
-      </header>
+      <AppHeader user={user} view="readings" onNavigate={onNavigate} onLogout={onLogout} />
 
       <main>
         <div className="toolbar">

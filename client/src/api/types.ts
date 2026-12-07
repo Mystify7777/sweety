@@ -58,3 +58,24 @@ export interface ReadingFilters {
   to: string
   slot: ReadingSlot | ''
 }
+
+// Types mirror server/src/modules/reports.
+
+export interface ReportSummary {
+  /** First day of the period, inclusive (`YYYY-MM-DD`). */
+  from: string
+  /** Last day of the period, inclusive (`YYYY-MM-DD`). */
+  to: string
+  highest: number | null
+  lowest: number | null
+  /** Mean rounded to one decimal, or null for an empty period. */
+  average: number | null
+  count: number
+}
+
+export interface Reports {
+  timezone: string
+  today: ReportSummary
+  monthToDate: ReportSummary
+  previousMonth: ReportSummary
+}
