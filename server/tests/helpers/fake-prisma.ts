@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { vi } from "vitest";
 
+import { createReadingDelegate } from "./fake-readings.js";
+
 /**
  * In-memory stand-in for the parts of PrismaClient the auth feature uses.
  * It mimics Prisma semantics that matter for security:
@@ -93,7 +95,18 @@ export async function makeUniqueConstraintError(): Promise<Error> {
   );
 }
 
+// Readings live in their own fake (see fake-readings.ts). It looks users up
+// here so foreign keys and `include: { user: true }` behave like the database.
+const readingFake = createReadingDelegate({
+  findUser: (id) => {
+    const user = users.get(id);
+    return user ? { ...user } : undefined;
+  },
+});
+export const readingStore = readingFake.store;
+
 export const fakePrisma = {
+  reading: readingFake.delegate,
   user: {
     findUnique: vi.fn(async (args: { where: Where } & Projection) => {
       if (faults.read) throw faults.read;
@@ -131,6 +144,13 @@ export const fakePrisma = {
       },
     ),
   },
+  // Runs the operations without rollback; sufficient for handlers that only
+  // need the API shape. Individual operations are still atomic.
+  $transaction: vi.fn(async (arg: unknown) =>
+    Array.isArray(arg)
+      ? Promise.all(arg)
+      : (arg as (tx: unknown) => Promise<unknown>)(fakePrisma),
+  ),
   $queryRaw: vi.fn(async () => [{ "?column?": 1 }]),
   $disconnect: vi.fn(async () => undefined),
 };
