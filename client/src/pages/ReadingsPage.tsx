@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError, errorMessage, isAbortError } from '../api/http.ts'
 import {
   createReading,
   deleteReading,
+  listAllReadings,
   listReadings,
   updateReading,
 } from '../api/readings.ts'
@@ -22,7 +23,8 @@ import LoadingState from '../components/LoadingState.tsx'
 import ReadingForm from '../components/ReadingForm.tsx'
 import ReadingsTable from '../components/ReadingsTable.tsx'
 import StatusBanner, { type BannerKind } from '../components/StatusBanner.tsx'
-import { isValidCalendarDate, MIN_DATE } from '../lib/dates.ts'
+import { downloadCsv, readingsCsvFilename, readingsToCsv } from '../lib/csv.ts'
+import { getClientTimeZone, isValidCalendarDate, MIN_DATE, todayIn } from '../lib/dates.ts'
 import { SLOT_LABELS } from '../lib/readings.ts'
 
 const PAGE_SIZE = 20
@@ -53,6 +55,8 @@ export default function ReadingsPage({ user, onLogout }: { user: User; onLogout:
   const [form, setForm] = useState<FormState>(null)
   const [notice, setNotice] = useState<Notice>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [exporting, setExporting] = useState(false)
+  const exportController = useRef<AbortController | null>(null)
 
   const problem = useMemo(() => filterProblem(filters), [filters])
   const filtersActive = Boolean(filters.from || filters.to || filters.slot)
@@ -95,6 +99,9 @@ export default function ReadingsPage({ user, onLogout }: { user: User; onLogout:
     return () => controller.abort()
   }, [filters, offset, reloadKey, problem])
 
+  // Stop an export that is still running if the page goes away (e.g. logout).
+  useEffect(() => () => exportController.current?.abort(), [])
+
   function changeFilters(next: Partial<ReadingFilters>) {
     setFilters({ ...filters, ...next })
     setOffset(0)
@@ -110,6 +117,37 @@ export default function ReadingsPage({ user, onLogout }: { user: User; onLogout:
   function openCreate() {
     setNotice(null)
     setForm({ mode: 'create' })
+  }
+
+  // Exports every reading matching the active filters, not just the page on
+  // screen, by fetching the remaining pages through the same list endpoint.
+  async function handleExport() {
+    if (exporting || problem) return
+
+    const controller = new AbortController()
+    exportController.current = controller
+    setExporting(true)
+    setNotice(null)
+
+    try {
+      const readings = await listAllReadings(filters, controller.signal)
+
+      if (readings.length === 0) {
+        setNotice({ kind: 'warning', text: 'There are no readings to export for these filters.' })
+        return
+      }
+
+      downloadCsv(readingsCsvFilename(todayIn(getClientTimeZone())), readingsToCsv(readings))
+      setNotice({
+        kind: 'success',
+        text: `Exported ${readings.length} reading${readings.length === 1 ? '' : 's'}.`,
+      })
+    } catch (error) {
+      if (isAbortError(error)) return
+      setNotice({ kind: 'error', text: `Export failed. ${errorMessage(error)}` })
+    } finally {
+      if (!controller.signal.aborted) setExporting(false)
+    }
   }
 
   async function handleCreate(input: ReadingInput) {
@@ -184,6 +222,9 @@ export default function ReadingsPage({ user, onLogout }: { user: User; onLogout:
         <div className="toolbar">
           <h2>Your readings</h2>
           {loading && data && <LoadingState inline label="Updating…" />}
+          <button type="button" disabled={exporting || Boolean(problem)} onClick={handleExport}>
+            {exporting ? 'Exporting…' : 'Export CSV'}
+          </button>
           {!form && (
             <button
               type="button"
