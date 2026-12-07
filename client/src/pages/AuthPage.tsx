@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext.tsx'
 import { TokenStorageError } from '../auth/tokenStorage.ts'
 import { Field } from '../components/Field.tsx'
 import StatusBanner from '../components/StatusBanner.tsx'
+import ThemeToggle from '../components/ThemeToggle.tsx'
 
 type Mode = 'login' | 'register'
 
@@ -13,9 +14,10 @@ interface Errors {
   name?: string
   email?: string
   password?: string
+  confirmPassword?: string
 }
 
-function validate(mode: Mode, name: string, email: string, password: string): Errors {
+function validate(mode: Mode, name: string, email: string, password: string, confirmPassword: string): Errors {
   const errors: Errors = {}
 
   if (mode === 'register' && !name.trim()) errors.name = 'Enter your name.'
@@ -30,6 +32,11 @@ function validate(mode: Mode, name: string, email: string, password: string): Er
     errors.password = 'Password must be at least 8 characters.'
   }
 
+  if (mode === 'register') {
+    if (!confirmPassword) errors.confirmPassword = 'Confirm your password.'
+    else if (password !== confirmPassword) errors.confirmPassword = 'Passwords do not match.'
+  }
+
   return errors
 }
 
@@ -39,6 +46,9 @@ export default function AuthPage({ notice }: { notice?: string }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [errors, setErrors] = useState<Errors>({})
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -51,13 +61,16 @@ export default function AuthPage({ notice }: { notice?: string }) {
     setErrors({})
     setFormError('')
     setPassword('')
+    setConfirmPassword('')
+    setShowPassword(false)
+    setShowConfirmPassword(false)
   }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (submitting) return
 
-    const found = validate(mode, name, email, password)
+    const found = validate(mode, name, email, password, confirmPassword)
     setErrors(found)
     setFormError('')
     if (Object.keys(found).length > 0) return
@@ -76,6 +89,9 @@ export default function AuthPage({ notice }: { notice?: string }) {
       if (isRegister && error instanceof TokenStorageError) {
         setMode('login')
         setPassword('')
+        setConfirmPassword('')
+        setShowPassword(false)
+        setShowConfirmPassword(false)
         setErrors({})
       }
       setFormError(errorMessage(error))
@@ -85,6 +101,7 @@ export default function AuthPage({ notice }: { notice?: string }) {
 
   return (
     <main className="auth-page">
+      <ThemeToggle />
       <div className="card auth-card">
         <h1>Sweety</h1>
         <p className="subtitle">Track your blood glucose readings.</p>
@@ -147,15 +164,51 @@ export default function AuthPage({ notice }: { notice?: string }) {
             hint={isRegister ? 'At least 8 characters.' : undefined}
           >
             {(props) => (
-              <input
-                {...props}
-                type="password"
-                autoComplete={isRegister ? 'new-password' : 'current-password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
+              <div className="password-control">
+                <input
+                  {...props}
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete={isRegister ? 'new-password' : 'current-password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="password-toggle"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword((visible) => !visible)}
+                >
+                  {showPassword ? 'Hide' : 'Show'}
+                </button>
+              </div>
             )}
           </Field>
+
+          {isRegister && (
+            <Field id="confirm-password" label="Confirm password" error={errors.confirmPassword}>
+              {(props) => (
+                <div className="password-control">
+                  <input
+                    {...props}
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="password-toggle"
+                    aria-label={showConfirmPassword ? 'Hide confirmation password' : 'Show confirmation password'}
+                    aria-pressed={showConfirmPassword}
+                    onClick={() => setShowConfirmPassword((visible) => !visible)}
+                  >
+                    {showConfirmPassword ? 'Hide' : 'Show'}
+                  </button>
+                </div>
+              )}
+            </Field>
+          )}
 
           {formError && <StatusBanner kind="error">{formError}</StatusBanner>}
 
