@@ -158,6 +158,64 @@ describe("fake reading delegate: ordering", () => {
   });
 });
 
+describe("fake reading delegate: aggregate", () => {
+  const stats = { _count: { _all: true }, _sum: { value: true }, _min: { value: true }, _max: { value: true } } as const;
+
+  it("returns null sum, min and max and a zero count over no rows, as PostgreSQL does", async () => {
+    const user = seedUser();
+
+    expect(await db.aggregate({ where: { userId: user.id }, ...stats })).toEqual({
+      _count: { _all: 0 },
+      _sum: { value: null },
+      _min: { value: null },
+      _max: { value: null },
+    });
+  });
+
+  it("aggregates only the rows its where matches, inclusive at both date bounds", async () => {
+    const a = seedUser({ email: "a@example.com" });
+    const b = seedUser({ email: "b@example.com" });
+    for (const [user, day, slot, value] of [
+      [a, "2025-03-01", "MORNING", 100],
+      [a, "2025-03-02", "MORNING", 140],
+      [a, "2025-03-03", "MORNING", 90],
+      [a, "2025-03-04", "MORNING", 500],
+      [b, "2025-03-02", "MORNING", 999],
+    ] as const) {
+      await create(user.id, { date: new Date(`${day}T00:00:00.000Z`), slot, value });
+    }
+
+    const result = await db.aggregate({
+      where: {
+        userId: a.id,
+        date: { gte: new Date("2025-03-02T00:00:00.000Z"), lte: new Date("2025-03-03T00:00:00.000Z") },
+      },
+      ...stats,
+    });
+
+    expect(result).toEqual({ _count: { _all: 2 }, _sum: { value: 230 }, _min: { value: 90 }, _max: { value: 140 } });
+  });
+
+  it("returns only the aggregates that were asked for", async () => {
+    const user = seedUser();
+    await create(user.id, { value: 100 });
+
+    const result = await db.aggregate({ where: { userId: user.id }, _max: { value: true } });
+
+    expect(result).toEqual({ _max: { value: 100 } });
+  });
+
+  it("raises P2023 for a malformed userId, like every other operation", async () => {
+    expect(await code(db.aggregate({ where: { userId: "nope" }, _count: true }))).toBe("P2023");
+  });
+
+  it("is a read: failReads makes it fail", async () => {
+    const user = seedUser();
+    readingStore.failReads(new Error("db down"));
+    await expect(db.aggregate({ where: { userId: user.id }, _count: true })).rejects.toThrow("db down");
+  });
+});
+
 describe("fake reading delegate: projection", () => {
   it("honours select, so an over-broad query is not hidden", async () => {
     const user = seedUser();

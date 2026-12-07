@@ -61,6 +61,7 @@ export type ReadingOp =
   | "findUnique"
   | "findUniqueOrThrow"
   | "count"
+  | "aggregate"
   | "create"
   | "update"
   | "updateMany"
@@ -68,6 +69,7 @@ export type ReadingOp =
   | "deleteMany";
 
 const READ_OPS: ReadonlySet<ReadingOp> = new Set([
+  "aggregate",
   "findMany",
   "findFirst",
   "findFirstOrThrow",
@@ -248,6 +250,12 @@ type Args = {
   orderBy?: unknown;
   skip?: number;
   take?: number;
+  // aggregate()
+  _count?: true | Record<string, boolean>;
+  _sum?: Record<string, boolean>;
+  _avg?: Record<string, boolean>;
+  _min?: Record<string, boolean>;
+  _max?: Record<string, boolean>;
 };
 
 function notImplemented(what: string): never {
@@ -561,6 +569,42 @@ export function createReadingDelegate(users: UserLookup) {
     count: async (args: Args = {}) => {
       await enter("count");
       return (await findMatching(args)).length;
+    },
+    /**
+     * Like Prisma's aggregate(): only the requested aggregates come back, and
+     * over no rows sum/avg/min/max are null while the count is 0. Only the
+     * numeric `value` column is supported (the only one the app aggregates).
+     */
+    aggregate: async (args: Args = {}) => {
+      await enter("aggregate");
+      const values = (await findMatching(args)).map((r) => r.value);
+      const result: Record<string, unknown> = {};
+
+      const numeric = (name: string, spec: Record<string, boolean> | undefined, reduce: (v: number[]) => number) => {
+        if (!spec) return;
+        const picked: Record<string, number | null> = {};
+        for (const [field, on] of Object.entries(spec)) {
+          if (!on) continue;
+          if (field !== "value") notImplemented(`aggregate ${name}.${field}`);
+          picked[field] = values.length ? reduce(values) : null;
+        }
+        result[name] = picked;
+      };
+
+      if (args._count === true) {
+        result._count = values.length;
+      } else if (args._count) {
+        result._count = Object.fromEntries(
+          Object.entries(args._count)
+            .filter(([, on]) => on)
+            .map(([field]) => [field, values.length]),
+        );
+      }
+      numeric("_sum", args._sum, (v) => v.reduce((a, b) => a + b, 0));
+      numeric("_avg", args._avg, (v) => v.reduce((a, b) => a + b, 0) / v.length);
+      numeric("_min", args._min, (v) => Math.min(...v));
+      numeric("_max", args._max, (v) => Math.max(...v));
+      return result;
     },
     create: async (args: Args) => {
       await enter("create");

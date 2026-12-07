@@ -12,6 +12,7 @@ import {
 import authRoutes from "./routes/auth.routes.js";
 import authMeRoutes from "./routes/auth.me.routes.js";
 import readingsRoutes from "./routes/readings.routes.js";
+import reportsRoutes from "./routes/reports.routes.js";
 
 const app = express();
 
@@ -33,6 +34,7 @@ app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/auth", authMeRoutes);
 app.use("/api/readings", readingsRoutes);
+app.use("/api/reports", reportsRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
