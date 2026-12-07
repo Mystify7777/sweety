@@ -3,7 +3,11 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
-  "scripts": {},
+  "scripts": {
+    
+    "verify": "npm test --workspaces --if-present && npm run typecheck --workspaces --if-present && npm run build --workspaces --if-present"
+
+  },
   "keywords": [],
   "type": "commonjs",
   "private": true,
