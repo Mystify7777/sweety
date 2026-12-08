@@ -42,8 +42,9 @@ export interface Notification {
   createdAt: string
 }
 
-export function searchDoctors(query: string) {
-  return request<{ doctors: DoctorSummary[] }>('/doctors', { query: { query } })
+/** Lists approved doctors; an empty query browses all of them. */
+export function searchDoctors(query = '', signal?: AbortSignal) {
+  return request<{ doctors: DoctorSummary[] }>('/doctors', { query: { query: query.trim() }, signal })
 }
 
 export function submitDoctorApplication(input: DoctorApplicationInput) {

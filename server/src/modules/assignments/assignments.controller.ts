@@ -79,7 +79,7 @@ export const createPatientRequestHandler = route(async (req) => {
 
 export const searchDoctorsHandler = route(async (req) => {
   const { query } = parse(doctorSearchSchema, req.query);
-  const doctors = await searchActiveDoctors(query);
+  const doctors = await searchActiveDoctors(query ?? "");
   return { message: "Approved doctors retrieved.", data: { doctors } };
 });
 

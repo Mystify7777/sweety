@@ -1,45 +1,36 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import {
   createInvitation,
-  createPatientRequest,
   getMyDoctorApplication,
   listAssignments,
   respondToAssignment,
   revokeInvitation,
-  searchDoctors,
   submitDoctorApplication,
   type Assignment,
-  type DoctorSummary,
 } from '../api/doctor.ts'
 import { errorMessage } from '../api/http.ts'
 import type { User } from '../api/types.ts'
 import AppHeader, { type View } from '../components/AppHeader.tsx'
+import DoctorDirectory from '../components/DoctorDirectory.tsx'
 
 export default function PatientCarePage({ user, onNavigate, onLogout }: { user: User; onNavigate: (view: View) => void; onLogout: () => void }) {
   const [assignments, setAssignments] = useState<Assignment[]>([])
   const [application, setApplication] = useState<Awaited<ReturnType<typeof getMyDoctorApplication>>['application']>(null)
-  const [doctors, setDoctors] = useState<DoctorSummary[]>([])
-  const [search, setSearch] = useState('')
   const [applicationOpen, setApplicationOpen] = useState(false)
   const [invitation, setInvitation] = useState<{ id: string; code: string; expiresAt: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
-  async function refresh() {
+  async function refresh(): Promise<boolean> {
     try {
       const [assignmentData, applicationData] = await Promise.all([listAssignments(), getMyDoctorApplication()])
       setAssignments(assignmentData.assignments)
       setApplication(applicationData.application)
-    } catch (cause) { setError(errorMessage(cause)) }
+      return true
+    } catch (cause) { setError(errorMessage(cause)); return false }
   }
   useEffect(() => { void refresh() }, [])
-
-  async function findDoctors(event: FormEvent) {
-    event.preventDefault()
-    setError(''); setMessage('')
-    try { setDoctors((await searchDoctors(search)).doctors) } catch (cause) { setError(errorMessage(cause)) }
-  }
 
   async function act(work: () => Promise<unknown>, success: string) {
     setBusy(true); setError(''); setMessage('')
@@ -89,19 +80,7 @@ export default function PatientCarePage({ user, onNavigate, onLogout }: { user: 
           </form>
         </section>}
 
-        <section className="card section-card">
-          <h3>Find a doctor</h3>
-          <form className="inline-form" onSubmit={findDoctors}>
-            <input aria-label="Doctor professional name" placeholder="Professional name" value={search} onChange={(event) => setSearch(event.target.value)} minLength={2} required />
-            <button>Search</button>
-          </form>
-          {doctors.length === 0 ? <p className="muted">Search approved doctors by professional name.</p> : <div className="record-list">
-            {doctors.map((doctor) => <article className="record-row" key={doctor.id}>
-              <div><strong>{doctor.professionalName}</strong><p>{doctor.qualification} · {doctor.issuingCouncil} · {doctor.registrationNumber}</p></div>
-              <button disabled={busy} onClick={() => void act(() => createPatientRequest(doctor.id), 'Request sent to the doctor.')}>Request</button>
-            </article>)}
-          </div>}
-        </section>
+        {user.role === 'PATIENT' && <DoctorDirectory assignments={assignments} onRequested={refresh} />}
 
         <section className="card section-card">
           <div className="toolbar"><h3>My doctor relationships</h3><button className="secondary" disabled={busy} onClick={() => void act(async () => { const next = await createInvitation(); setInvitation(next.invitation) }, 'Invitation created.')}>Create invitation code</button></div>
