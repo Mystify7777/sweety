@@ -15,6 +15,17 @@ Sign-up includes password confirmation and password visibility controls.
 | API | `server/` | Node.js, Express 5, TypeScript, Prisma, Zod |
 | Database | `prisma/` | PostgreSQL (schema and migrations) |
 
+## Screenshots
+
+<p align="center">
+  <img src="screenshots/PatientDashboard.png" alt="Patient glucose readings dashboard" width="48%" />
+  <img src="screenshots/GlucoseReports.png" alt="Glucose trend reports" width="48%" />
+</p>
+<p align="center">
+  <img src="screenshots/PatientCare.png" alt="Patient doctor directory and care relationships" width="48%" />
+  <img src="screenshots/AdminGovernance.png" alt="Administrator assignment governance" width="48%" />
+</p>
+
 Deploying to production? Read **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
 
 ## Run it locally
