@@ -430,13 +430,18 @@ export async function listAssignments(userId: string) {
   });
 }
 
-export async function searchActiveDoctors(query: string) {
+export async function searchActiveDoctors(query = "") {
   const name = query.trim();
   const doctors = await prisma.user.findMany({
     where: {
       role: "DOCTOR",
       doctorProfile: { is: { status: "ACTIVE" } },
-      doctorApplication: { is: name ? { professionalName: { contains: name, mode: "insensitive" } } : {} },
+      doctorApplication: {
+        is: {
+          status: "APPROVED",
+          ...(name ? { professionalName: { contains: name, mode: "insensitive" as const } } : {}),
+        },
+      },
     },
     take: 30,
     orderBy: { name: "asc" },
