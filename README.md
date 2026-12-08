@@ -88,6 +88,20 @@ existing patient or doctor account:
 ADMIN_NAME="Sweety Admin" ADMIN_EMAIL="admin@example.com" ADMIN_PASSWORD="use-a-strong-secret" npm run seed:admin -w server
 ```
 
+For local smoke testing, seed five demo patients (40 glucose readings each),
+two approved doctors with three and two assigned patients respectively, and one
+admin. Each patient can have only one active doctor:
+
+```bash
+npm run seed:smoke -w server
+```
+
+All seeded accounts use `SweetySmoke2026!`. Patient logins are
+`smoke.patient1@example.test` through `smoke.patient5@example.test`; doctor
+logins are `smoke.doctor1@example.test` and `smoke.doctor2@example.test`; the
+admin login is `smoke.admin@example.test`. This fixed demo password and dataset
+are for local smoke testing only.
+
 Patient invitation codes expire after 24 hours, are single-use, and are stored
 as hashes. Creation is limited to 5 per patient account per hour. Redemption
 attempts are limited to 10 per normalized source IP per 15 minutes (IPv6 is
