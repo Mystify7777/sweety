@@ -346,8 +346,10 @@ What the application does and does not do:
   configure.
 - **Reports and trend chart:** `GET /api/reports` returns date ranges and
   summaries for the current and previous calendar months, based on `X-Timezone`.
-  The reports page uses those ranges to fetch readings from the existing
-  readings endpoint; the chart is rendered in the browser.
+  With `?date=YYYY-MM-DD` (a real day on or after 1900-01-01 that is not in the
+  future in that zone) the periods are anchored on that day instead, and the daily
+  report returns that day's readings directly. Longer-period readings are fetched
+  through the existing readings API; the chart is rendered in the browser.
 - **Not in the repository:** any hosting, container, or CI configuration. Add what
   your platform needs outside the application code.
 

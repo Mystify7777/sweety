@@ -1,5 +1,5 @@
 import { request } from './http.ts'
-import type { Reports } from './types.ts'
+import type { Reports, SelectedDateReports } from './types.ts'
 
 /**
  * Report periods and summaries. The server decides "today" from the
@@ -8,4 +8,12 @@ import type { Reports } from './types.ts'
  */
 export function getReports(signal?: AbortSignal): Promise<Reports> {
   return request<Reports>('/reports', { signal })
+}
+
+/**
+ * The same report as of a selected calendar day (`YYYY-MM-DD`, not in the
+ * future). The daily period also returns that day's readings.
+ */
+export function getReportsForDate(date: string, signal?: AbortSignal): Promise<SelectedDateReports> {
+  return request<SelectedDateReports>('/reports', { query: { date }, signal })
 }

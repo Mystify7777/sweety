@@ -79,3 +79,18 @@ export interface Reports {
   monthToDate: ReportSummary
   previousMonth: ReportSummary
 }
+
+/** The daily report for a selected date also carries that day's readings, morning first. */
+export interface DailyReportSummary extends ReportSummary {
+  readings: Reading[]
+}
+
+/**
+ * `GET /reports?date=`: the same periods anchored on a selected day. `today` is
+ * that day, `monthToDate` runs from the 1st of its month through it, and
+ * `previousMonth` is the whole calendar month before its month.
+ */
+export interface SelectedDateReports extends Omit<Reports, 'today'> {
+  date: string
+  today: DailyReportSummary
+}

@@ -839,7 +839,46 @@ select,
 
 /* Reports */
 .period-tabs {
-  max-width: 24rem;
+  max-width: 30rem;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.report-date label {
+  flex: 0 1 14rem;
+}
+
+.report-date-problem {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-4);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+}
+
+.stat {
+  padding: var(--space-3) var(--space-4);
+  background: var(--sage);
+  border-radius: var(--radius-control);
+}
+
+.stat dt {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.stat dd {
+  margin: var(--space-1) 0 0;
+  font-family: var(--font-mono);
+  font-size: 1.4rem;
+}
+
+.stat-unit {
+  color: var(--text-muted);
+  font-size: 0.8rem;
 }
 
 .chart-header {

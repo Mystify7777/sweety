@@ -2,8 +2,9 @@
 
 Sweety tracks blood glucose readings. People register, sign in, and log a reading for each of four times of day (morning, after breakfast, after lunch, after dinner).
 
-The app also provides month-to-date and previous-month reports with a daily
-glucose trend chart, plus CSV export for readings. The chart supports pointer
+The app also provides daily, month-to-date and previous-month reports for a
+selected date (today by default) with a glucose trend chart, plus CSV export for
+readings. The chart supports pointer
 and keyboard selection. The interface follows the device's light/dark setting
 until the user chooses a theme; that manual choice is saved in the browser.
 Sign-up includes password confirmation and password visibility controls.
@@ -70,7 +71,7 @@ variable are covered in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#3-configuration)
 | `POST /api/auth/register`, `POST /api/auth/login` | no | Create an account, sign in |
 | `GET /api/auth/me` | token | Current user |
 | `/api/readings` | token | Create, list, read, update, delete readings |
-| `GET /api/reports` | token | Month-to-date and previous-month ranges and summaries |
+| `GET /api/reports` | token | Day, month-to-date and previous-month summaries; optional `?date=YYYY-MM-DD` (not in the future) selects the day, default today |
 
 Repeated failed sign-in attempts are throttled on `POST /api/auth/login`:
 five failures per source address and account, or 100 per source address across

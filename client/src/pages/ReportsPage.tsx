@@ -1,26 +1,26 @@
 import { useEffect, useState } from 'react'
 import { errorMessage, isAbortError } from '../api/http.ts'
 import { listAllReadings } from '../api/readings.ts'
-import { getReports } from '../api/reports.ts'
+import { getReportsForDate } from '../api/reports.ts'
 import type { Reading, ReportSummary, User } from '../api/types.ts'
 import AppHeader, { type View } from '../components/AppHeader.tsx'
 import EmptyState from '../components/EmptyState.tsx'
 import ErrorState from '../components/ErrorState.tsx'
 import GlucoseTrendChart from '../components/GlucoseTrendChart.tsx'
 import LoadingState from '../components/LoadingState.tsx'
-import { formatDisplayDate } from '../lib/dates.ts'
-
-type PeriodKey = 'monthToDate' | 'previousMonth'
-
-const PERIODS: { key: PeriodKey; label: string }[] = [
-  { key: 'monthToDate', label: 'Month to date' },
-  { key: 'previousMonth', label: 'Previous month' },
-]
+import { getClientTimeZone, MIN_DATE, todayIn } from '../lib/dates.ts'
+import {
+  PERIODS,
+  formatPeriodRange,
+  reportDateProblem,
+  summaryStats,
+  type PeriodKey,
+} from '../lib/reports.ts'
 
 type Load =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'ready'; range: Pick<ReportSummary, 'from' | 'to'>; readings: Reading[] }
+  | { status: 'ready'; summary: ReportSummary; readings: Reading[] }
 
 interface ReportsPageProps {
   user: User
@@ -29,23 +29,42 @@ interface ReportsPageProps {
 }
 
 export default function ReportsPage({ user, onNavigate, onLogout }: ReportsPageProps) {
+  // "Today" in the user's zone: the latest day that can be selected. The
+  // server applies the same rule from the X-Timezone header the client sends.
+  const today = todayIn(getClientTimeZone())
+
   const [period, setPeriod] = useState<PeriodKey>('monthToDate')
+  // What is typed in the date field, and the last valid date, which is the one
+  // the report on screen is for. A half-typed or future date never fetches.
+  const [dateInput, setDateInput] = useState(today)
+  const [reportDate, setReportDate] = useState(today)
   const [load, setLoad] = useState<Load>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
+
+  const dateProblem = reportDateProblem(dateInput, today)
+
+  function changeDate(value: string) {
+    setDateInput(value)
+    if (reportDateProblem(value, today) === null) setReportDate(value)
+  }
 
   useEffect(() => {
     const controller = new AbortController()
     setLoad({ status: 'loading' })
 
     async function run() {
-      // The report supplies the period's exact dates (decided by the server in
-      // the client's time zone); the readings come from the existing list API.
-      const reports = await getReports(controller.signal)
-      const { from, to } = reports[period]
-      const readings = await listAllReadings({ from, to, slot: '' }, controller.signal)
+      // The report supplies every period's exact dates and figures, all
+      // decided by the server from the selected date. The day's own readings
+      // come with the daily report; longer periods use the existing list API.
+      const reports = await getReportsForDate(reportDate, controller.signal)
+      const summary = reports[period]
+      const readings =
+        period === 'today'
+          ? reports.today.readings
+          : await listAllReadings({ from: summary.from, to: summary.to, slot: '' }, controller.signal)
 
       if (!controller.signal.aborted) {
-        setLoad({ status: 'ready', range: { from, to }, readings })
+        setLoad({ status: 'ready', summary, readings })
       }
     }
 
@@ -55,9 +74,9 @@ export default function ReportsPage({ user, onNavigate, onLogout }: ReportsPageP
     })
 
     return () => controller.abort()
-  }, [period, attempt])
+  }, [period, reportDate, attempt])
 
-  const periodLabel = PERIODS.find((p) => p.key === period)!.label.toLowerCase()
+  const emptyTitle = PERIODS.find((p) => p.key === period)!.emptyTitle
 
   return (
     <div className="page">
@@ -67,6 +86,26 @@ export default function ReportsPage({ user, onNavigate, onLogout }: ReportsPageP
         <div className="toolbar">
           <h2>Glucose trend</h2>
         </div>
+
+        <section className="filters report-date" aria-label="Report date">
+          <label>
+            Report date
+            <input
+              type="date"
+              min={MIN_DATE}
+              max={today}
+              value={dateInput}
+              aria-invalid={dateProblem !== null}
+              aria-describedby={dateProblem ? 'report-date-problem' : undefined}
+              onChange={(e) => changeDate(e.target.value)}
+            />
+          </label>
+        </section>
+        {dateProblem && (
+          <p id="report-date-problem" className="field-error report-date-problem" role="alert">
+            {dateProblem}
+          </p>
+        )}
 
         <div className="tabs period-tabs" role="group" aria-label="Reporting period">
           {PERIODS.map(({ key, label }) => (
@@ -96,15 +135,24 @@ export default function ReportsPage({ user, onNavigate, onLogout }: ReportsPageP
           {load.status === 'ready' && (
             <>
               <div className="chart-header">
-                <h3>
-                  {formatDisplayDate(load.range.from)} – {formatDisplayDate(load.range.to)}
-                </h3>
-                {load.readings.length > 0 && <p>{summaryLine(load.readings)}</p>}
+                <h3>{formatPeriodRange(load.summary.from, load.summary.to)}</h3>
               </div>
+
+              <dl className="stats" aria-label="Summary for this period">
+                {summaryStats(load.summary).map((stat) => (
+                  <div className="stat" key={stat.key}>
+                    <dt>{stat.label}</dt>
+                    <dd>
+                      {stat.value}
+                      {stat.unit && <span className="stat-unit"> {stat.unit}</span>}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
 
               {load.readings.length === 0 ? (
                 <EmptyState
-                  title={`No readings in ${periodLabel}`}
+                  title={emptyTitle}
                   message="Readings you add for this period will appear here."
                 >
                   <button type="button" className="primary" onClick={() => onNavigate('readings')}>
@@ -114,8 +162,8 @@ export default function ReportsPage({ user, onNavigate, onLogout }: ReportsPageP
               ) : (
                 <GlucoseTrendChart
                   readings={load.readings}
-                  from={load.range.from}
-                  to={load.range.to}
+                  from={load.summary.from}
+                  to={load.summary.to}
                 />
               )}
             </>
@@ -124,11 +172,4 @@ export default function ReportsPage({ user, onNavigate, onLogout }: ReportsPageP
       </main>
     </div>
   )
-}
-
-function summaryLine(readings: Reading[]): string {
-  const values = readings.map((r) => r.value)
-  const count = readings.length
-
-  return `${count} reading${count === 1 ? '' : 's'} · ${Math.min(...values)}–${Math.max(...values)} mg/dL`
 }

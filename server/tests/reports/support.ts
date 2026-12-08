@@ -33,7 +33,10 @@ export type { Actor, Slot } from "../readings/support.js";
 //     previousMonth  the whole month before it (December when today is in January)
 //   empty period: highest, lowest and average are null and count is 0.
 //   average: mean rounded to one decimal place, half up.
-//   No query parameters are accepted (400), as on the readings list.
+//   The only query parameter is `date` (YYYY-MM-DD, a real day on or after
+//   1900-01-01, not in the future in the client's zone); any other parameter is a
+//   400, as on the readings list. With `date` the periods are anchored on it and
+//   the response gains `date` and `today.readings` (see selected-date.test.ts).
 //   Responses carry Cache-Control: no-store.
 // ===========================================================================
 

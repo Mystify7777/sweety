@@ -1,4 +1,8 @@
+import { ReadingSlot } from "../../generated/prisma/enums.js";
 import { prisma } from "../../lib/prisma.js";
+import { MAX_LIST_LIMIT } from "../readings/readings.schemas.js";
+import { listReadings } from "../readings/readings.service.js";
+import type { PublicReading } from "../readings/readings.service.js";
 import { todayInTimeZone } from "../readings/readings.timezone.js";
 import { computeReportPeriods } from "./reports.periods.js";
 import type { DateRange } from "./reports.periods.js";
@@ -16,6 +20,23 @@ export interface Reports {
   today: ReportSummary;
   monthToDate: ReportSummary;
   previousMonth: ReportSummary;
+}
+
+/** The daily report for a selected date also carries that day's readings. */
+export interface DailyReportSummary extends ReportSummary {
+  /** The day's readings in time-of-day order (morning first). */
+  readings: PublicReading[];
+}
+
+/**
+ * The report for a selected date. The period keys are the same as `Reports`,
+ * anchored on `date` instead of on today: `today` is the selected day,
+ * `monthToDate` runs from the 1st of its month through it, and `previousMonth`
+ * is the whole calendar month before its month.
+ */
+export interface SelectedDateReports extends Omit<Reports, "today"> {
+  date: string;
+  today: DailyReportSummary;
 }
 
 // Readings store a calendar date as UTC midnight (`@db.Date`), so a range is
@@ -77,4 +98,39 @@ export async function getReports(
   ]);
 
   return { timezone: timeZone, today, monthToDate, previousMonth };
+}
+
+// Slots in the order the day runs, which is the enum's declaration order.
+const SLOT_ORDER: string[] = Object.values(ReadingSlot);
+
+/**
+ * The report as of a selected calendar day (`YYYY-MM-DD`, already validated
+ * and known not to be in the future by the caller).
+ *
+ * The three periods come from the same `computeReportPeriods` as the default
+ * report, just anchored on `date`, so a boundary can never disagree between
+ * the two. The day's readings are read through the readings list, which is
+ * already scoped to `userId` and returns readings in their public shape.
+ */
+export async function getReportsForDate(
+  userId: string,
+  timeZone: string,
+  date: string,
+): Promise<SelectedDateReports> {
+  const periods = computeReportPeriods(date);
+  const day = utcMidnight(date);
+
+  const [today, monthToDate, previousMonth, daily] = await Promise.all([
+    summarize(userId, periods.today),
+    summarize(userId, periods.monthToDate),
+    summarize(userId, periods.previousMonth),
+    // At most one reading per slot per day, so a single page is always enough.
+    listReadings(userId, { from: day, to: day, limit: MAX_LIST_LIMIT, offset: 0 }),
+  ]);
+
+  const readings = [...daily.readings].sort(
+    (a, b) => SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot),
+  );
+
+  return { timezone: timeZone, date, today: { ...today, readings }, monthToDate, previousMonth };
 }
