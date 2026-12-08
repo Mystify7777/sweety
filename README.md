@@ -136,10 +136,18 @@ sends the device's time zone in `X-Timezone`; see
 npm run verify              # tests, typecheck and build for both workspaces
 ```
 
-The server tests use an in-memory stand-in for Prisma, so they need no database.
-They do not replace testing against a real PostgreSQL instance. Install
-dependencies once at the repository root (`npm install` or `npm ci`); the client's
-test runner comes from that shared install.
+The server unit/API tests use an in-memory stand-in for Prisma, so they need no
+database. For the PostgreSQL integration and concurrency tests, configure
+`DATABASE_URL` and run:
+
+```bash
+npm run test:postgres -w server
+```
+
+The runner creates an isolated temporary schema and drops it when finished; use
+a test database account allowed to create and drop schemas. Install dependencies
+once at the repository root (`npm install` or `npm ci`); the client's test
+runner comes from that shared install.
 
 ## Good to know
 
