@@ -9,5 +9,8 @@ export const endAssignmentSchema = z.object({
   reason: z.string().trim().max(1000).optional(),
 });
 export const doctorSearchSchema = z.object({
-  query: z.string().trim().min(2).max(100),
+  query: z.preprocess(
+    (value) => typeof value === "string" && value.trim() === "" ? undefined : value,
+    z.string().trim().min(2).max(100).optional().default(""),
+  ),
 });
