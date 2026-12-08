@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { vi } from "vitest";
 
 import { createReadingDelegate } from "./fake-readings.js";
+import { createRevokedTokenFake } from "./fake-revoked-tokens.js";
 
 /**
  * In-memory stand-in for the parts of PrismaClient the auth feature uses.
@@ -105,8 +106,12 @@ const readingFake = createReadingDelegate({
 });
 export const readingStore = readingFake.store;
 
+const revokedTokenFake = createRevokedTokenFake();
+export const revokedTokenStore = revokedTokenFake.store;
+
 export const fakePrisma = {
   reading: readingFake.delegate,
+  revokedToken: revokedTokenFake.delegate,
   user: {
     findUnique: vi.fn(async (args: { where: Where } & Projection) => {
       if (faults.read) throw faults.read;

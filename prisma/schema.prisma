@@ -40,3 +40,13 @@ model Reading {
   @@unique([userId, date, slot])
   @@index([userId, date])
 }
+
+// Access tokens revoked by logout. A token is only ever listed until it would
+// have expired anyway, after which the row is deleted (see revocation.ts).
+model RevokedToken {
+  tokenId   String   @id
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+}
