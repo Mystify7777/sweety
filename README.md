@@ -26,16 +26,16 @@ npm install
 docker compose up -d        # PostgreSQL on localhost:54330 (development only)
 ```
 
-Create a `.env` file in the repository root. These values match
-`docker-compose.yml` and are **for local development only**:
+Copy `.env.example` to `.env` in the repository root, then replace the
+placeholder `JWT_SECRET`. The database values match `docker-compose.yml` and are
+**for local development only**:
 
-```env
-DATABASE_URL=postgresql://sweety_user:sweety_local_dev@localhost:54330/sweety
-JWT_SECRET=replace-with-a-random-string-of-at-least-32-characters
-# Optional (defaults shown)
-# PORT=5000
-# CLIENT_URL=http://localhost:5173
+```bash
+cp .env.example .env
 ```
+
+The client has a separate optional `client/.env.example` for `VITE_API_URL`
+when deploying the web app on a different origin.
 
 Set up the database, then start both apps in separate terminals:
 
@@ -70,6 +70,7 @@ variable are covered in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#3-configuration)
 | `GET /api/health`, `GET /api/health/ready` | no | Liveness, and readiness (checks the database) |
 | `POST /api/auth/register`, `POST /api/auth/login` | no | Create an account, sign in |
 | `GET /api/auth/me` | token | Current user |
+| `POST /api/auth/logout` | token | Revoke the current access token |
 | `PATCH /api/auth/profile` | patient token | Update optional gender and date of birth |
 | `/api/readings` | token | Create, list, read, update, delete readings |
 | `GET /api/reports` | token | Day, month-to-date and previous-month summaries; optional `?date=YYYY-MM-DD` (not in the future) selects the day, default today |
@@ -78,6 +79,10 @@ variable are covered in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#3-configuration)
 | `/api/doctors`, `/api/doctor-assignments`, `/api/patient-invitations` | role-specific token | Doctor discovery and consent-based assignments |
 | `/api/doctor/patients/:patientId/*` | active doctor token | Read-only assigned patient readings and reports |
 | `/api/notifications` | token | In-app notifications |
+
+See [Doctor, administrator, and patient profile rules](docs/DOCTOR_SYSTEM.md) for
+role permissions, application review, assignment lifecycle, invitations, audit
+events, and notification behavior.
 
 Every public signup receives the `PATIENT` role. Provision the first admin with
 the controlled seed command; it creates a missing admin, does nothing when the
@@ -147,3 +152,30 @@ test runner comes from that shared install.
   readings API page by page (100 per request); there is no server export endpoint.
 - **Fonts:** Manrope and IBM Plex Mono load from Google Fonts; offline, the app
   falls back to system fonts.
+
+## Notes and future improvements
+
+The following items are intentionally outside the current MVP scope. They are
+possible next steps, not requirements for running the application as documented.
+
+- **Account lifecycle:** add email verification and password-reset/recovery
+  flows, with delivery-provider integration and abuse protections.
+- **Doctor credential verification:** support secure document uploads, including
+  storage, access controls, retention, and deletion policies.
+- **Care for minors:** define age-based access rules and a guardian/consent
+  workflow before supporting doctor relationships for users under 18.
+- **Multi-instance rate limiting:** move login and invitation throttles from
+  process-local memory to a shared store, and configure trusted proxy handling
+  before running multiple API instances behind a reverse proxy.
+- **Production validation:** add automated CI and run PostgreSQL integration
+  and concurrency tests against a real database. The deployment guide is
+  provider-agnostic and has not yet been validated on a hosting platform.
+- **Doctor request recovery:** preserve a successful request's pending state
+  when the subsequent assignments refresh fails, so a stale list does not
+  invite a duplicate request.
+- **Notification interactions:** guard against stale overlapping notification
+  requests, support closing the popover with Escape, and restore focus to its
+  trigger when it closes.
+- **Theme polish:** verify the circular theme reveal in real browsers, strengthen
+  reduced-motion tests to assert that reveal layers are not created, and
+  centralize duplicated theme tokens.
