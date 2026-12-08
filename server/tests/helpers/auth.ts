@@ -17,13 +17,17 @@ export const validRegistration = {
 
 /** Insert a user directly into the fake database (bypassing the API). */
 export function seedUser(
-  overrides: Partial<Pick<StoredUser, "name" | "email">> & {
+  overrides: Partial<Pick<StoredUser, "name" | "email" | "role" | "gender" | "genderDescription" | "dateOfBirth">> & {
     password?: string;
   } = {},
 ): StoredUser {
   return userStore.insert({
     name: overrides.name ?? "Seeded User",
     email: overrides.email ?? "seeded@example.com",
+    role: overrides.role ?? "PATIENT",
+    gender: overrides.gender ?? null,
+    genderDescription: overrides.genderDescription ?? null,
+    dateOfBirth: overrides.dateOfBirth ?? null,
     // Low cost factor keeps fixtures fast; the API's own cost is its business.
     passwordHash: bcrypt.hashSync(overrides.password ?? VALID_PASSWORD, 4),
   });

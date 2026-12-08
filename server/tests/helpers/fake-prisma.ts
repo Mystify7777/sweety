@@ -18,6 +18,10 @@ export interface StoredUser {
   name: string;
   email: string;
   passwordHash: string;
+  role: "PATIENT" | "DOCTOR" | "ADMIN";
+  gender: "FEMALE" | "MALE" | "SELF_DESCRIBE" | "PREFER_NOT_TO_SAY" | null;
+  genderDescription: string | null;
+  dateOfBirth: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -141,6 +145,10 @@ export const fakePrisma = {
           name: args.data.name as string,
           email,
           passwordHash: args.data.passwordHash as string,
+          role: (args.data.role as StoredUser["role"] | undefined) ?? "PATIENT",
+          gender: (args.data.gender as StoredUser["gender"] | undefined) ?? null,
+          genderDescription: (args.data.genderDescription as string | null | undefined) ?? null,
+          dateOfBirth: (args.data.dateOfBirth as Date | null | undefined) ?? null,
           createdAt: now,
           updatedAt: now,
         };
@@ -177,12 +185,20 @@ export const userStore = {
   },
   all: () => [...users.values()],
   byEmail: (email: string) => [...users.values()].find((u) => u.email === email),
-  insert(row: Omit<StoredUser, "id" | "createdAt" | "updatedAt"> & Partial<StoredUser>) {
+  insert(
+    row: Omit<StoredUser, "id" | "createdAt" | "updatedAt" | "role" | "gender" | "genderDescription" | "dateOfBirth">
+      & Partial<Pick<StoredUser, "role" | "gender" | "genderDescription" | "dateOfBirth">>
+      & Partial<StoredUser>,
+  ) {
     const now = new Date();
     const full: StoredUser = {
       id: randomUUID(),
       createdAt: now,
       updatedAt: now,
+      role: "PATIENT",
+      gender: null,
+      genderDescription: null,
+      dateOfBirth: null,
       ...row,
     };
     users.set(full.id, full);

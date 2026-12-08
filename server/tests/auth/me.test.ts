@@ -31,6 +31,10 @@ describe("GET /api/auth/me", () => {
       id: user.id,
       name: "Asha Verma",
       email: "asha@example.com",
+      role: "PATIENT",
+      gender: null,
+      genderDescription: null,
+      dateOfBirth: null,
       createdAt: user.createdAt.toISOString(),
     });
   });

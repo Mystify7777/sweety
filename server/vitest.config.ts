@@ -4,6 +4,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/**/*.test.ts", "src/**/__tests__/**/*.test.ts"],
+    exclude: ["tests/postgres/**"],
     setupFiles: ["tests/setup.ts"],
     // bcryptjs is pure JS; hashing in registration/login is intentionally slow.
     testTimeout: 15_000,

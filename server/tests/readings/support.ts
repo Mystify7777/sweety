@@ -81,11 +81,12 @@ export interface Actor {
 
 let actorCounter = 0;
 
-export function makeActor(name = "Actor"): Actor {
+export function makeActor(name = "Actor", role: StoredUser["role"] = "PATIENT"): Actor {
   actorCounter += 1;
   const user = seedUser({
     name,
     email: `${name.toLowerCase().replace(/\W+/g, "-")}-${actorCounter}@example.com`,
+    role,
   });
   const token = signToken({ sub: user.id });
   return { user, token, api: apiFor(token) };

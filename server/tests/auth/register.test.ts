@@ -40,6 +40,15 @@ describe("POST /api/auth/register", () => {
     expect(claims.sub).toBe(res.body.data.user.id);
     expect(userStore.all()).toHaveLength(1);
     expect(userStore.all()[0]?.id).toBe(claims.sub);
+    expect(res.body.data.user.role).toBe("PATIENT");
+  });
+
+  it("never accepts a caller-selected role", async () => {
+    const res = await register({ ...validRegistration, role: "ADMIN" });
+
+    expect(res.status).toBe(201);
+    expect(res.body.data.user.role).toBe("PATIENT");
+    expect(userStore.all()[0]?.role).toBe("PATIENT");
   });
 
   it("stores a bcrypt hash, never the plaintext password", async () => {
