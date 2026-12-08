@@ -11,6 +11,6 @@ export const endAssignmentSchema = z.object({
 export const doctorSearchSchema = z.object({
   query: z.preprocess(
     (value) => typeof value === "string" && value.trim() === "" ? undefined : value,
-    z.string().trim().min(2).max(100).optional().default(""),
+    z.string().trim().min(2, "Search query must be at least 2 characters").max(100).optional().default(""),
   ),
 });
