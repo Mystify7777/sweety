@@ -170,7 +170,13 @@ openssl rand -hex 32
    a restore before you rely on them.
 
 The schema is applied by migrations in `prisma/migrations/` ([next section](#6-build-migrate-and-run)).
-The tables are `User` and `Reading`. Deleting a user also deletes their readings.
+The schema includes `User` and `Reading` for the core glucose-tracking
+workflow, plus `DoctorApplication`, `DoctorProfile`,
+`DoctorPatientAssignment`, `PatientInvitation`, `Notification`, and
+`AuditEvent` for the doctor-care workflow. `RevokedToken` stores access-token
+revocations until the corresponding tokens expire. Deleting a user also cascades to their readings, doctor application/profile,
+assignments, invitations, and notifications. Audit records are retained with a
+null actor reference; token-revocation records expire independently.
 
 ## 6. Build, migrate, and run
 
@@ -252,8 +258,9 @@ with `DATABASE_URL`, `JWT_SECRET`, `CLIENT_URL` and `PORT` set as in
 
 `client/dist/` is a plain static site. Serve it over HTTPS from any static host or
 from your proxy. The app has no client-side routing, so it needs no
-"fall back to `index.html`" rule; `index.html` plus the `assets/` folder is the
-whole app. The files in `assets/` have content hashes in their names, so they can
+"fall back to `index.html`" rule; deploy everything in `client/dist/`, including
+`theme-init.js`, which sets the theme before the first paint (keep it
+short-lived too, as its name has no content hash). The files in `assets/` have content hashes in their names, so they can
 be cached for a long time; keep `index.html` itself short-lived so a new release
 is picked up.
 
@@ -336,10 +343,13 @@ What the application does and does not do:
   `trust proxy` is not configured: behind a reverse proxy, configure it only
   for trusted proxy hops or addresses so Express `req.ip` identifies the client
   correctly. Otherwise clients may share the proxy's address budget.
-- **Does not:** terminate HTTPS, verify email addresses, reset passwords,
-  revoke tokens, or rate-limit routes other than login. Registration is open to
-  anyone who can reach the API. Apply additional request limits and access
-  rules at your proxy or platform.
+- **Does not:** terminate HTTPS, verify email addresses, provide password
+  reset/recovery, refresh access tokens, or apply general-purpose rate limits
+  across all API routes. The authenticated `POST /api/auth/logout` endpoint
+  revokes the current access token; tokens otherwise expire after 7 days. Login
+  and invitation operations have the specific in-process limits described above.
+  Registration is open to anyone who can reach the API. Apply additional request
+  limits and access rules at your proxy or platform.
 - **CSV export** is produced in the browser. It reads the readings list endpoint
   one page of 100 at a time, so one export is several API requests. Allow for that
   if you rate-limit at your proxy; there is no separate export endpoint to

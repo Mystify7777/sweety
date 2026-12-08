@@ -1040,29 +1040,11 @@ input[aria-invalid='true'] {
     transition: none !important;
   }
 
-  .theme-reveal-outgoing,
-  .theme-reveal-incoming {
-    position: fixed;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
-  }
-
-  .theme-reveal-outgoing {
-    z-index: 2147483646;
-  }
-
-  /* The incoming theme expands from the toggle across the outgoing layer. */
-  .theme-reveal-incoming {
-    z-index: 2147483647;
-    clip-path: circle(0 at var(--theme-reveal-x) var(--theme-reveal-y));
-    animation: theme-reveal-in 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  @keyframes theme-reveal-in {
-    to {
-      clip-path: circle(200vmax at var(--theme-reveal-x) var(--theme-reveal-y));
-    }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(root),
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
   }
 }
 
@@ -1439,4 +1421,6 @@ input[aria-invalid='true'] {
     /* Keeps the card clear of the absolutely positioned theme button. */
     padding-top: 4.5rem;
   }
+}
+
 }
