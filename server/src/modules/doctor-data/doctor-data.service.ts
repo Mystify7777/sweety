@@ -17,9 +17,10 @@ function ageFromDateOfBirth(dateOfBirth: Date, today = new Date()): number {
 }
 
 async function authorizeAndDescribePatient(tx: Prisma.TransactionClient, doctorId: string, patientId: string) {
-  // Lock order matches assignment acceptance and suspension.
-  await tx.$queryRaw(Prisma.sql`SELECT "id" FROM "User" WHERE "id" = ${doctorId}::uuid FOR UPDATE`);
-  await tx.$queryRaw(Prisma.sql`SELECT "id" FROM "User" WHERE "id" = ${patientId}::uuid FOR UPDATE`);
+  // Shared locks let concurrent reads proceed. Suspension updates this profile
+  // row; assignment end/revoke updates the assignment row. Holding both locks
+  // through the data query linearizes access against immediate revocation.
+  await tx.$queryRaw(Prisma.sql`SELECT "userId" FROM "DoctorProfile" WHERE "userId" = ${doctorId}::uuid FOR SHARE`);
   const doctor = await tx.user.findUnique({
     where: { id: doctorId },
     select: { role: true, doctorProfile: { select: { status: true } } },
@@ -32,6 +33,13 @@ async function authorizeAndDescribePatient(tx: Prisma.TransactionClient, doctorI
     select: { id: true },
   });
   if (!assignment) throw new GovernanceError(404, "Active patient assignment not found.");
+  await tx.$queryRaw(Prisma.sql`SELECT "id" FROM "DoctorPatientAssignment" WHERE "id" = ${assignment.id}::uuid AND "status" = 'ACTIVE' FOR SHARE`);
+  // Recheck after waiting for a concurrent transition to finish.
+  const stillActive = await tx.doctorPatientAssignment.findFirst({
+    where: { id: assignment.id, doctorId, patientId, status: "ACTIVE" },
+    select: { id: true },
+  });
+  if (!stillActive) throw new GovernanceError(404, "Active patient assignment not found.");
   const patient = await tx.user.findUnique({
     where: { id: patientId },
     select: { id: true, name: true, role: true, gender: true, genderDescription: true, dateOfBirth: true },

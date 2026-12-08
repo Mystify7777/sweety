@@ -55,9 +55,12 @@ existing password or role.
 - Invitation secrets contain 256 random bits, are shown only at creation, and
   are SHA-256 hashed at rest. Default expiry is 24 hours and is configurable
   with `PATIENT_INVITATION_EXPIRY_HOURS`. Patients can revoke unused codes.
-  Creation and redemption are rate-limited to 5 and 10 attempts per account per
-  hour by default. Codes are never written to logs or audit events. Rate limits
-  are process-local and reset on restart.
+  Creation is limited to 5 per patient account per hour. Redemption attempts
+  are limited to 10 per normalized source IP per 15 minutes (IPv6 addresses are
+  grouped by `/64`). Both fixed-window limits use bounded in-process memory,
+  reset on restart, and are not shared between API instances. The thresholds
+  are fixed policy values, not environment overrides. Codes are never written
+  to logs or audit events.
 - Assignment acceptance locks the doctor and patient rows in a consistent
   order, rechecks current role/status in a serializable transaction, retries
   serialization failures, and records changes atomically. PostgreSQL enforces

@@ -89,10 +89,12 @@ ADMIN_NAME="Sweety Admin" ADMIN_EMAIL="admin@example.com" ADMIN_PASSWORD="use-a-
 ```
 
 Patient invitation codes expire after 24 hours, are single-use, and are stored
-as hashes. Creation and redemption are rate-limited in process memory (defaults
-5 and 10 requests per account per hour); configure these with
-`INVITATION_CREATE_LIMIT` and `INVITATION_REDEEM_LIMIT`. The expiry is
-configurable with `PATIENT_INVITATION_EXPIRY_HOURS`. Rejected doctor application
+as hashes. Creation is limited to 5 per patient account per hour. Redemption
+attempts are limited to 10 per normalized source IP per 15 minutes (IPv6 is
+grouped by `/64`). Both fixed-window limits use bounded in-process memory, reset
+on restart, and are not shared between API instances. These limits are fixed
+policy values rather than environment overrides. The expiry is configurable
+with `PATIENT_INVITATION_EXPIRY_HOURS`. Rejected doctor application
 resubmission and rejected assignment retry cooldowns default to 7 days and are
 configurable with `DOCTOR_APPLICATION_RETRY_DAYS` and
 `ASSIGNMENT_RETRY_COOLDOWN_DAYS`. Pending assignment requests expire after 30

@@ -19,7 +19,11 @@ async function serializableGovernance<T>(work: (tx: Prisma.TransactionClient) =>
     try {
       return await prisma.$transaction(work, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034" && attempt < 2) continue;
+      const serializationFailure = error instanceof Prisma.PrismaClientKnownRequestError && (
+        error.code === "P2034" ||
+        (error.code === "P2010" && typeof error.meta?.code === "string" && error.meta.code === "40001")
+      );
+      if (serializationFailure && attempt < 2) continue;
       throw error;
     }
   }
@@ -37,6 +41,11 @@ export async function submitDoctorApplication(userId: string, input: DoctorAppli
       throw new GovernanceError(403, "This account cannot submit a doctor application.");
     }
 
+    // Applicant row is always locked before the one-per-user application row.
+    const existingId = await tx.doctorApplication.findUnique({ where: { userId }, select: { id: true } });
+    if (existingId) {
+      await tx.$queryRaw(Prisma.sql`SELECT "id" FROM "DoctorApplication" WHERE "id" = ${existingId.id}::uuid FOR UPDATE`);
+    }
     const existing = await tx.doctorApplication.findUnique({ where: { userId } });
     const now = new Date();
     let applicationId: string;
@@ -180,12 +189,23 @@ export async function decideDoctorApplication(
   decision: "approve" | "reject",
 ): Promise<void> {
   await serializableGovernance(async (tx) => {
+    // Read the immutable applicant id, then acquire locks in the same order as
+    // submission: applicant first, application second. Reread under both locks.
+    const initial = await tx.doctorApplication.findUnique({ where: { id: applicationId }, select: { userId: true } });
+    if (!initial) throw new GovernanceError(404, "Application not found.");
+    await tx.$queryRaw(Prisma.sql`SELECT "id" FROM "User" WHERE "id" = ${initial.userId}::uuid FOR UPDATE`);
     await tx.$queryRaw(Prisma.sql`SELECT "id" FROM "DoctorApplication" WHERE "id" = ${applicationId}::uuid FOR UPDATE`);
-    const application = await tx.doctorApplication.findUnique({
-      where: { id: applicationId },
-      select: { id: true, userId: true, status: true },
-    });
+    const [application, applicant] = await Promise.all([
+      tx.doctorApplication.findUnique({
+        where: { id: applicationId },
+        select: { id: true, userId: true, status: true },
+      }),
+      tx.user.findUnique({ where: { id: initial.userId }, select: { role: true, doctorProfile: { select: { status: true } } } }),
+    ]);
     if (!application) throw new GovernanceError(404, "Application not found.");
+    if (!applicant || applicant.role !== "PATIENT" || applicant.doctorProfile) {
+      throw new GovernanceError(409, "Applicant account is no longer eligible for review.");
+    }
     if (application.status !== "PENDING_APPROVAL") {
       throw new GovernanceError(409, "Only pending applications can be reviewed.");
     }
@@ -201,10 +221,6 @@ export async function decideDoctorApplication(
       },
     });
     if (approved) {
-      const applicant = await tx.user.findUnique({ where: { id: application.userId }, select: { role: true } });
-      if (!applicant || applicant.role !== "PATIENT") {
-        throw new GovernanceError(409, "Applicant account is no longer eligible for approval.");
-      }
       await tx.user.update({ where: { id: application.userId }, data: { role: "DOCTOR" } });
       await tx.doctorProfile.create({ data: { userId: application.userId, status: "ACTIVE" } });
     }
