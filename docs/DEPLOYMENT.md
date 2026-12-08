@@ -170,7 +170,12 @@ openssl rand -hex 32
    a restore before you rely on them.
 
 The schema is applied by migrations in `prisma/migrations/` ([next section](#6-build-migrate-and-run)).
-The tables are `User` and `Reading`. Deleting a user also deletes their readings.
+The schema includes `User` and `Reading` for the core glucose-tracking
+workflow, plus `DoctorApplication`, `DoctorProfile`,
+`DoctorPatientAssignment`, `PatientInvitation`, `Notification`, and
+`AuditEvent` for the doctor-care workflow. `RevokedToken` stores access-token
+revocations until the corresponding tokens expire. Deleting a user also
+cascades to their readings and user-owned doctor-care records.
 
 ## 6. Build, migrate, and run
 
@@ -337,10 +342,12 @@ What the application does and does not do:
   `trust proxy` is not configured: behind a reverse proxy, configure it only
   for trusted proxy hops or addresses so Express `req.ip` identifies the client
   correctly. Otherwise clients may share the proxy's address budget.
-- **Does not:** terminate HTTPS, verify email addresses, reset passwords,
-  revoke tokens, or rate-limit routes other than login. Registration is open to
-  anyone who can reach the API. Apply additional request limits and access
-  rules at your proxy or platform.
+- **Does not:** terminate HTTPS, verify email addresses, provide password
+  reset/recovery, or refresh access tokens. The authenticated
+  `POST /api/auth/logout` endpoint revokes the current access token; tokens
+  otherwise expire after 7 days. Registration is open to anyone who can reach
+  the API. Apply additional request limits and access rules at your proxy or
+  platform.
 - **CSV export** is produced in the browser. It reads the readings list endpoint
   one page of 100 at a time, so one export is several API requests. Allow for that
   if you rate-limit at your proxy; there is no separate export endpoint to
