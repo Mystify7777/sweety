@@ -416,7 +416,7 @@ export async function listAssignments(userId: string) {
         canRespond: row.status === "PENDING" && row.initiatedById !== userId,
         canCancel: row.status === "PENDING" && row.initiatedById === userId,
         canEnd: row.status === "ACTIVE",
-        doctor: isPatient ? row.doctor.doctorApplication : undefined,
+        doctor: isPatient ? { id: row.doctorId, ...row.doctor.doctorApplication } : undefined,
         patient: activeDoctorView ? {
           id: row.patientId,
           name: row.patient.name,
@@ -431,11 +431,12 @@ export async function listAssignments(userId: string) {
 }
 
 export async function searchActiveDoctors(query: string) {
+  const name = query.trim();
   const doctors = await prisma.user.findMany({
     where: {
       role: "DOCTOR",
       doctorProfile: { is: { status: "ACTIVE" } },
-      doctorApplication: { is: { professionalName: { contains: query, mode: "insensitive" } } },
+      doctorApplication: { is: name ? { professionalName: { contains: name, mode: "insensitive" } } : {} },
     },
     take: 30,
     orderBy: { name: "asc" },

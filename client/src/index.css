@@ -563,6 +563,94 @@ input[aria-invalid='true'] {
   color: var(--info-text);
 }
 
+/* Doctor directory */
+.doctor-results {
+  margin-top: var(--space-4);
+}
+
+.doctor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doctor-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.doctor-card h4 {
+  overflow-wrap: anywhere;
+}
+
+.doctor-card dl {
+  display: grid;
+  flex: 1;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.doctor-card dt {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.doctor-card dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.doctor-card > button {
+  width: 100%;
+}
+
+.doctor-card-skeleton {
+  min-height: 11rem;
+}
+
+.skeleton-line {
+  display: block;
+  height: 0.9rem;
+  border-radius: var(--radius-control);
+  background: var(--sage);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+.skeleton-title {
+  width: 70%;
+  height: 1.2rem;
+}
+
+.skeleton-short {
+  width: 50%;
+}
+
+.skeleton-button {
+  height: 2.75rem;
+  margin-top: auto;
+}
+
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-line {
+    animation: none;
+  }
+}
+
 /* Loading */
 .loading {
   display: flex;
