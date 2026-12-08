@@ -53,7 +53,7 @@ describe("GET /api/doctors", () => {
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({ success: true, data: { doctors: [{ id: row.id, ...application }] } });
       // Only active doctors who have an application, and no name filter.
-      expect(sentWhere()).toEqual({ ...ACTIVE_DOCTORS, doctorApplication: { is: {} } });
+      expect(sentWhere()).toEqual({ ...ACTIVE_DOCTORS, doctorApplication: { is: { status: "APPROVED" } } });
     });
   });
 
@@ -64,7 +64,7 @@ describe("GET /api/doctors", () => {
       expect(res.status).toBe(200);
       expect(sentWhere()).toEqual({
         ...ACTIVE_DOCTORS,
-        doctorApplication: { is: { professionalName: { contains: "asha", mode: "insensitive" } } },
+        doctorApplication: { is: { status: "APPROVED", professionalName: { contains: "asha", mode: "insensitive" } } },
       });
       expect(res.body.data.doctors).toEqual([{ id: row.id, ...application }]);
     });
