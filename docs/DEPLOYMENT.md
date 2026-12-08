@@ -252,8 +252,9 @@ with `DATABASE_URL`, `JWT_SECRET`, `CLIENT_URL` and `PORT` set as in
 
 `client/dist/` is a plain static site. Serve it over HTTPS from any static host or
 from your proxy. The app has no client-side routing, so it needs no
-"fall back to `index.html`" rule; `index.html` plus the `assets/` folder is the
-whole app. The files in `assets/` have content hashes in their names, so they can
+"fall back to `index.html`" rule; deploy everything in `client/dist/`, including
+`theme-init.js`, which sets the theme before the first paint (keep it
+short-lived too, as its name has no content hash). The files in `assets/` have content hashes in their names, so they can
 be cached for a long time; keep `index.html` itself short-lived so a new release
 is picked up.
 
