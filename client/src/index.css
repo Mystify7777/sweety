@@ -1,3 +1,34 @@
+/* Registered so that theme changes can interpolate them. */
+@property --bg { syntax: '<color>'; inherits: true; initial-value: #f6f4ec; }
+@property --surface { syntax: '<color>'; inherits: true; initial-value: #fffefa; }
+@property --text { syntax: '<color>'; inherits: true; initial-value: #243b36; }
+@property --text-muted { syntax: '<color>'; inherits: true; initial-value: #5a6f69; }
+@property --border { syntax: '<color>'; inherits: true; initial-value: #d9e2da; }
+@property --border-strong { syntax: '<color>'; inherits: true; initial-value: #b7c7bd; }
+@property --sage { syntax: '<color>'; inherits: true; initial-value: #e9efe6; }
+@property --primary { syntax: '<color>'; inherits: true; initial-value: #176b63; }
+@property --on-primary { syntax: '<color>'; inherits: true; initial-value: #fffefa; }
+@property --shadow { syntax: '<color>'; inherits: true; initial-value: rgba(36, 59, 54, 0.06); }
+@property --primary-hover { syntax: '<color>'; inherits: true; initial-value: #12564f; }
+@property --ring { syntax: '<color>'; inherits: true; initial-value: #176b63; }
+@property --success-bg { syntax: '<color>'; inherits: true; initial-value: #e6f2e6; }
+@property --success-border { syntax: '<color>'; inherits: true; initial-value: #b5d7b7; }
+@property --success-text { syntax: '<color>'; inherits: true; initial-value: #1e5a2a; }
+@property --error-bg { syntax: '<color>'; inherits: true; initial-value: #fbe9e7; }
+@property --error-border { syntax: '<color>'; inherits: true; initial-value: #efbdb7; }
+@property --error-text { syntax: '<color>'; inherits: true; initial-value: #8c1d18; }
+@property --warning-bg { syntax: '<color>'; inherits: true; initial-value: #fff3d4; }
+@property --warning-border { syntax: '<color>'; inherits: true; initial-value: #e8c873; }
+@property --warning-text { syntax: '<color>'; inherits: true; initial-value: #7a4e00; }
+@property --info-bg { syntax: '<color>'; inherits: true; initial-value: #e3eeea; }
+@property --info-border { syntax: '<color>'; inherits: true; initial-value: #bfd5cd; }
+@property --info-text { syntax: '<color>'; inherits: true; initial-value: #1b4f49; }
+@property --danger { syntax: '<color>'; inherits: true; initial-value: #b3261e; }
+@property --slot-morning { syntax: '<color>'; inherits: true; initial-value: #176b63; }
+@property --slot-after_breakfast { syntax: '<color>'; inherits: true; initial-value: #a65f00; }
+@property --slot-after_lunch { syntax: '<color>'; inherits: true; initial-value: #6b4fa0; }
+@property --slot-after_dinner { syntax: '<color>'; inherits: true; initial-value: #2f6aa3; }
+
 /* Design tokens. Manrope and IBM Plex Mono load from Google Fonts in
    index.html; the fallbacks keep the layout intact if they cannot load. */
 :root {
@@ -25,7 +56,7 @@
   --on-primary: #fffefa;
   --primary-hover: #12564f;
   --ring: #176b63;
-  --shadow: 0 1px 2px rgba(36, 59, 54, 0.06);
+  --shadow: rgba(36, 59, 54, 0.06);
 
   --success-bg: #e6f2e6;
   --success-border: #b5d7b7;
@@ -56,7 +87,6 @@
   color-scheme: light;
   -webkit-text-size-adjust: 100%;
   text-rendering: optimizeLegibility;
-  transition: color 0.28s ease, background-color 0.28s ease;
 }
 
 [data-theme='dark'] {
@@ -72,7 +102,7 @@
   --on-primary: #0f1b18;
   --primary-hover: #8cc9ba;
   --ring: #75b9a8;
-  --shadow: none;
+  --shadow: rgba(0, 0, 0, 0);
 
   --success-bg: #17301f;
   --success-border: #2c5a38;
@@ -266,7 +296,7 @@ input[aria-invalid='true'] {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  box-shadow: 0 1px 2px var(--shadow);
   padding: var(--space-5);
 }
 
@@ -411,18 +441,17 @@ input[aria-invalid='true'] {
 }
 
 .notification-popover {
-  position: absolute;
+  position: fixed;
   z-index: 10;
-  top: calc(100% + 0.5rem);
-  right: 0;
-  width: min(22rem, calc(100vw - 2rem));
-  max-height: 70vh;
+  right: auto;
+  width: min(22rem, calc(100vw - 1rem));
+  max-height: calc(100dvh - 1rem);
   overflow: auto;
   padding: var(--space-3);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  box-shadow: 0 1px 2px var(--shadow);
 }
 
 .notification-item {
@@ -601,19 +630,6 @@ input[aria-invalid='true'] {
   button {
     transition: none;
   }
-
-  :root,
-  body,
-  .card,
-  .tabs,
-  input,
-  select,
-  .filters,
-  .readings-table th,
-  .state,
-  .banner {
-    transition: none;
-  }
 }
 
 /* Empty / error / not-found */
@@ -749,22 +765,8 @@ input[aria-invalid='true'] {
   flex: none;
 }
 
-body,
-.auth-page,
-.page,
-.center-message,
-.card,
-.tabs,
-input,
-select,
-.filters,
-.readings-table th,
-.state,
-.banner {
-  transition: color 0.28s ease, background-color 0.28s ease, border-color 0.28s ease;
-}
-
-.topbar-user span {
+.topbar-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -823,7 +825,7 @@ select,
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  box-shadow: 0 1px 2px var(--shadow);
   overflow: hidden;
   transition: opacity 0.15s;
 }
@@ -892,41 +894,86 @@ select,
   color: var(--text-muted);
 }
 
-/* Reveal the incoming palette from the theme control that was clicked. */
-::view-transition-new(root) {
-  clip-path: circle(0 at var(--theme-reveal-x, 50%) var(--theme-reveal-y, 0));
-  animation: theme-reveal 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  z-index: 1;
-  mix-blend-mode: normal;
-}
-
-::view-transition-old(root) {
-  animation: none;
-  z-index: 0;
-  mix-blend-mode: normal;
-}
-
-@keyframes theme-reveal {
-  to {
-    clip-path: circle(
-      var(--theme-reveal-radius, 150vmax)
-        at var(--theme-reveal-x, 50%) var(--theme-reveal-y, 0)
-    );
-  }
-}
-
-/* Keep the captured snapshots in control of the palette change while active. */
-:root:active-view-transition,
-:root:active-view-transition body,
-:root:active-view-transition body * {
-  transition: none !important;
+/* Registered tokens provide a resize-safe fallback to the circular reveal. */
+:root[data-theme-switching] {
+  transition-property:
+    --bg,
+    --surface,
+    --text,
+    --text-muted,
+    --border,
+    --border-strong,
+    --sage,
+    --primary,
+    --on-primary,
+    --shadow,
+    --primary-hover,
+    --ring,
+    --success-bg,
+    --success-border,
+    --success-text,
+    --error-bg,
+    --error-border,
+    --error-text,
+    --warning-bg,
+    --warning-border,
+    --warning-text,
+    --info-bg,
+    --info-border,
+    --info-text,
+    --danger,
+    --slot-morning,
+    --slot-after_breakfast,
+    --slot-after_lunch,
+    --slot-after_dinner;
+  transition-duration: 0.28s;
+  transition-timing-function: ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(root),
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation: none;
+  :root[data-theme-switching] {
+    transition-duration: 0.1s;
+  }
+}
+
+/* Per-element transitions would trail behind the animating tokens. */
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme-revealing],
+  :root[data-theme-revealing] *,
+  :root[data-theme-revealing] *::before,
+  :root[data-theme-revealing] *::after {
+    transition: none !important;
+  }
+
+  .theme-reveal-outgoing,
+  .theme-reveal-incoming {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .theme-reveal-outgoing {
+    z-index: 2147483646;
+  }
+
+  /* The incoming theme expands from the toggle across the outgoing layer. */
+  .theme-reveal-incoming {
+    z-index: 2147483647;
+    clip-path: circle(0 at var(--theme-reveal-x) var(--theme-reveal-y));
+    animation: theme-reveal-in 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes theme-reveal-in {
+    to {
+      clip-path: circle(200vmax at var(--theme-reveal-x) var(--theme-reveal-y));
+    }
   }
 }
 
@@ -1196,18 +1243,111 @@ select,
   font-size: 0.85rem;
 }
 
-@media (max-width: 40rem) {
-  .topbar {
-    flex-wrap: wrap;
+/* Header controls never wrap their own labels. */
+.topbar button {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Several destinations (patients) do not fit beside the account controls in the
+   60rem page, so navigation gets its own row. Other roles keep a single row. */
+.topbar:has(.nav-item + .nav-item) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3) var(--space-4);
+}
+
+.topbar:has(.nav-item + .nav-item) .topbar-user {
+  grid-area: 1 / 2;
+  justify-self: end;
+}
+
+.topbar:has(.nav-item + .nav-item) .nav {
+  grid-area: 2 / 1 / auto / -1;
+  margin: 0;
+}
+
+/* Narrow screens: brand, then navigation, then account controls. */
+@media (max-width: 48rem) {
+  .topbar,
+  .topbar:has(.nav-item + .nav-item) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+    /* Anchors the notification popover to the full header width. */
+    position: relative;
+  }
+
+  .topbar:has(.nav-item + .nav-item) .topbar-user {
+    justify-self: stretch;
   }
 
   .nav {
-    order: 3;
-    flex: 1 0 100%;
+    flex-wrap: nowrap;
     margin: 0;
+    /* Scrolls only if the labels cannot fit, e.g. with enlarged text. */
+    overflow-x: auto;
   }
 
-  .nav-item {
+  .topbar .nav-item {
+    flex: 1 0 auto;
+  }
+
+  .nav-item:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .topbar-user {
+    justify-content: flex-end;
+  }
+
+  .topbar-name {
     flex: 1;
+    min-width: 0;
+  }
+
+  .notification-area {
+    position: static;
+  }
+
+}
+
+@media (max-width: 40rem) {
+  .topbar-user {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .topbar-name {
+    flex-basis: 100%;
+  }
+
+  .notification-area {
+    flex: 1;
+  }
+
+  .topbar .notification-toggle {
+    width: 100%;
+  }
+
+  .topbar .nav-item {
+    padding: 0 var(--space-1);
+    font-size: 0.875rem;
+  }
+
+  .theme-toggle {
+    min-width: 2.75rem;
+    padding: 0 var(--space-3);
+  }
+
+  /* The button keeps its accessible name through aria-label. */
+  .theme-toggle-label {
+    display: none;
+  }
+
+  .auth-page {
+    /* Keeps the card clear of the absolutely positioned theme button. */
+    padding-top: 4.5rem;
   }
 }

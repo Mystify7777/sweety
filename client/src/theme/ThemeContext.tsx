@@ -1,17 +1,18 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react'
-import { flushSync } from 'react-dom'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useReducer, useRef, type ReactNode } from 'react'
 import {
+  applyTheme,
   createThemePreference,
   persistTheme,
   readStoredTheme,
   subscribeToSystemTheme,
   updateThemePreference,
+  type ThemeRevealOrigin,
   type Theme,
 } from './ThemePreference.ts'
 
 interface ThemeContextValue {
   theme: Theme
-  toggleTheme: (origin?: HTMLElement) => void
+  toggleTheme: (origin: ThemeRevealOrigin) => void
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null)
@@ -22,6 +23,7 @@ function getInitialPreference() {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
+  const revealOrigin = useRef<ThemeRevealOrigin | undefined>(undefined)
   const [preference, dispatch] = useReducer(
     updateThemePreference,
     undefined,
@@ -29,9 +31,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   )
   const { theme, followsSystem } = preference
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    document.documentElement.style.colorScheme = theme
+  // A layout effect runs after React commits and before the browser paints.
+  useLayoutEffect(() => {
+    const origin = revealOrigin.current
+    revealOrigin.current = undefined
+    applyTheme(theme, origin)
   }, [theme])
 
   useEffect(() => {
@@ -41,49 +45,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     })
   }, [followsSystem])
 
-  const toggleTheme = useCallback((origin?: HTMLElement) => {
+  const toggleTheme = useCallback((origin: ThemeRevealOrigin) => {
     const nextTheme = theme === 'light' ? 'dark' : 'light'
-    const root = document.documentElement
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const startViewTransition = (document as Document & {
-      startViewTransition?: (update: () => void) => { finished: Promise<void> }
-    }).startViewTransition
-
-    if (!startViewTransition || reducedMotion) {
-      dispatch({ type: 'manual-change', theme: nextTheme })
-      persistTheme(nextTheme)
-      return
-    }
-
-    const bounds = origin?.getBoundingClientRect()
-    const x = bounds ? bounds.left + bounds.width / 2 : window.innerWidth / 2
-    const y = bounds ? bounds.top + bounds.height / 2 : 0
-    const radius = Math.hypot(
-      Math.max(x, window.innerWidth - x),
-      Math.max(y, window.innerHeight - y),
-    )
-
-    root.style.setProperty('--theme-reveal-x', `${x}px`)
-    root.style.setProperty('--theme-reveal-y', `${y}px`)
-    root.style.setProperty('--theme-reveal-radius', `${radius}px`)
-
-    const transition = startViewTransition.call(document, () => {
-      flushSync(() => {
-        root.dataset.theme = nextTheme
-        root.style.colorScheme = nextTheme
-        dispatch({ type: 'manual-change', theme: nextTheme })
-      })
-    })
+    revealOrigin.current = origin
+    dispatch({ type: 'manual-change', theme: nextTheme })
     persistTheme(nextTheme)
-    void transition.finished.then(() => {
-      root.style.removeProperty('--theme-reveal-x')
-      root.style.removeProperty('--theme-reveal-y')
-      root.style.removeProperty('--theme-reveal-radius')
-    }, () => {
-      root.style.removeProperty('--theme-reveal-x')
-      root.style.removeProperty('--theme-reveal-y')
-      root.style.removeProperty('--theme-reveal-radius')
-    })
   }, [theme])
   const value = useMemo(() => ({ theme, toggleTheme }), [theme, toggleTheme])
 
