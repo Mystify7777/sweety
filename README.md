@@ -70,8 +70,34 @@ variable are covered in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#3-configuration)
 | `GET /api/health`, `GET /api/health/ready` | no | Liveness, and readiness (checks the database) |
 | `POST /api/auth/register`, `POST /api/auth/login` | no | Create an account, sign in |
 | `GET /api/auth/me` | token | Current user |
+| `PATCH /api/auth/profile` | patient token | Update optional gender and date of birth |
 | `/api/readings` | token | Create, list, read, update, delete readings |
 | `GET /api/reports` | token | Day, month-to-date and previous-month summaries; optional `?date=YYYY-MM-DD` (not in the future) selects the day, default today |
+| `/api/doctor-applications` | patient token | Apply for doctor approval |
+| `/api/admin/*` | admin token | Review doctors, govern assignments, and inspect audit events |
+| `/api/doctors`, `/api/doctor-assignments`, `/api/patient-invitations` | role-specific token | Doctor discovery and consent-based assignments |
+| `/api/doctor/patients/:patientId/*` | active doctor token | Read-only assigned patient readings and reports |
+| `/api/notifications` | token | In-app notifications |
+
+Every public signup receives the `PATIENT` role. Provision the first admin with
+the controlled seed command; it creates a missing admin, does nothing when the
+configured email already belongs to an admin, and fails without changing an
+existing patient or doctor account:
+
+```bash
+ADMIN_NAME="Sweety Admin" ADMIN_EMAIL="admin@example.com" ADMIN_PASSWORD="use-a-strong-secret" npm run seed:admin -w server
+```
+
+Patient invitation codes expire after 24 hours, are single-use, and are stored
+as hashes. Creation and redemption are rate-limited in process memory (defaults
+5 and 10 requests per account per hour); configure these with
+`INVITATION_CREATE_LIMIT` and `INVITATION_REDEEM_LIMIT`. The expiry is
+configurable with `PATIENT_INVITATION_EXPIRY_HOURS`. Rejected doctor application
+resubmission and rejected assignment retry cooldowns default to 7 days and are
+configurable with `DOCTOR_APPLICATION_RETRY_DAYS` and
+`ASSIGNMENT_RETRY_COOLDOWN_DAYS`. Pending assignment requests expire after 30
+days. In-process rate limits reset on API restart and are not shared between
+multiple API instances.
 
 Repeated failed sign-in attempts are throttled on `POST /api/auth/login`:
 five failures per source address and account, or 100 per source address across

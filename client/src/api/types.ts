@@ -13,6 +13,11 @@ export interface User {
   id: string
   name: string
   email: string
+  role: 'PATIENT' | 'DOCTOR' | 'ADMIN'
+  gender?: 'FEMALE' | 'MALE' | 'SELF_DESCRIBE' | 'PREFER_NOT_TO_SAY' | null
+  genderDescription?: string | null
+  /** ISO calendar date (`YYYY-MM-DD`); only returned to the account owner. */
+  dateOfBirth?: string | null
   createdAt: string
 }
 
