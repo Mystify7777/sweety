@@ -8,7 +8,8 @@ export default defineConfig({
     // Forward API calls to the Express backend (PORT defaults to 5000), so the
     // browser sees one origin and no CORS setup is needed in development.
     proxy: {
-      '/api': { target: 'http://localhost:5000', changeOrigin: true },
+      '/api': { target: process.env.VITE_API_PROXY_TARGET ?? 'http://localhost:5000', changeOrigin: true },
     },
+    host: '0.0.0.0',
   },
 })

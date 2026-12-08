@@ -28,37 +28,73 @@ Sign-up includes password confirmation and password visibility controls.
 
 Deploying to production? Read **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
 
-## Run it locally
+## Run it with Docker Compose
 
-Requires Node.js 20.19+ (or 22.12+), npm, and Docker (for PostgreSQL). Run every command from the repository root.
+Requires Docker with Compose support. From the repository root, start the full app with:
 
 ```bash
-npm install
-docker compose up -d        # PostgreSQL on localhost:54330 (development only)
+docker compose up --build
 ```
 
-Copy `.env.example` to `.env` in the repository root, then replace the
-placeholder `JWT_SECRET`. The database values match `docker-compose.yml` and are
-**for local development only**:
+Open <http://localhost:5173>. Compose starts PostgreSQL, waits for it to become
+healthy, applies Prisma migrations, seeds smoke-test accounts, and then starts
+the API and Vite client. The API connects to PostgreSQL at `db:5432` inside the
+Compose network; the database is also available to host tools at
+`localhost:54330`. For direct API access, use `http://localhost:5001`; the
+Compose host port is `5001` so a manually run API on `5000` can remain available.
+
+The database uses the persistent named volume `sweety_postgres_data`. Stop the
+services while keeping database data with:
+
+```bash
+docker compose down
+```
+
+To remove the database volume and all local database data too, run
+`docker compose down -v`.
+
+Compose uses a local-only fallback `JWT_SECRET` so the demo starts without
+extra setup. To choose your own, set `JWT_SECRET` in the shell or repository
+`.env`; environment values are passed to the container at runtime and are not
+copied into the images. Do not use the Compose database credentials or fallback
+JWT secret in production.
+
+The seeded accounts share the password `SweetySmoke2026!`: patients use
+`smoke.patient1@example.test` through `smoke.patient5@example.test`, doctors use
+`smoke.doctor1@example.test` and `smoke.doctor2@example.test`, and the admin
+uses `smoke.admin@example.test`.
+
+## Manual development
+
+Requires Node.js 20.19+ (or 22.12+), npm, and Docker for PostgreSQL. Run every
+command from the repository root. Start only the database service, then install
+dependencies and configure the local environment:
+
+```bash
+docker compose up -d db
+npm install
+```
+
+Copy `.env.example` to `.env`, then replace its placeholder `JWT_SECRET`. The
+database URL in the example connects to the Compose database through
+`localhost:54330`:
 
 ```bash
 cp .env.example .env
-```
-
-The client has a separate optional `client/.env.example` for `VITE_API_URL`
-when deploying the web app on a different origin.
-
-Set up the database, then start both apps in separate terminals:
-
-```bash
 npx prisma migrate deploy
 npx prisma generate
+```
 
+Start the API and web app in separate terminals:
+
+```bash
 npm run dev -w server       # API on http://localhost:5000
 npm run dev -w client       # App on http://localhost:5173
 ```
 
-Open <http://localhost:5173>. In development Vite proxies `/api` to the API, so no CORS setup is needed. If you change the API `PORT`, update the proxy in `client/vite.config.ts`.
+Vite proxies `/api` to the API in manual development. The client has a separate
+optional `client/.env.example` for `VITE_API_URL` when deploying the web app on
+a different origin.
 
 ## Configuration at a glance
 
